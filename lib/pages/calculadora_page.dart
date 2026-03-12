@@ -11,10 +11,12 @@ class CalculadoraPage extends StatefulWidget {
 
 class _CalculadoraPageState extends State<CalculadoraPage> {
   late String displaynumber;
+  late List<String> historic;
 
   @override
   void initState() {
     displaynumber = '0';
+    historic = [];
     super.initState();
   }
 
@@ -24,30 +26,128 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
     });
   }
 
-  void clearCalculator(){
+  void clearCalculator() {
     setState(() {
       displaynumber = "0";
     });
   }
 
-  void appendNumber(String stringNumber){
+  void appendNumber(String stringNumber) {
     setState(() {
-      if(displaynumber == '0'){
+      if (displaynumber == '0') {
         displaynumber = stringNumber;
-      }else{
+      } else {
         displaynumber += stringNumber;
       }
     });
   }
 
-  void removeNumber(){
+  void removeNumber() {
     setState(() {
-      if(displaynumber.length <=1){
+      if (displaynumber.length <= 1) {
         displaynumber = "0";
-      } else{
-        displaynumber = displaynumber.substring(0, displaynumber.length-1);
+      } else {
+        displaynumber = displaynumber.substring(0, displaynumber.length - 1);
       }
     });
+  }
+
+  List<double> parseNumber(String expressin) {
+    RegExp regExp = RegExp(r'[0-9]+\.?[0-9]*');
+    var matches = regExp.allMatches(expressin);
+
+    List<double> numbers = [];
+
+    for (var match in matches) {
+      String numberText = match.group(0)!;
+
+      numbers.add(double.parse(numberText));
+    }
+    return numbers;
+  }
+
+  List<OperationTypeEnum> parseOperations(String expressin) {
+    RegExp regExp = RegExp(r'[÷x\+\-]');
+    var matches = regExp.allMatches(expressin);
+
+    List<OperationTypeEnum> operations = [];
+
+    for (var match in matches) {
+      String operationText = match.group(0)!;
+
+      if (operationText == '÷') {
+        operations.add(OperationTypeEnum.division);
+      } else if (operationText == 'x') {
+        operations.add(OperationTypeEnum.multiplication);
+      } else if (operationText == '+') {
+        operations.add(OperationTypeEnum.addition);
+      } else if (operationText == '-') {
+        operations.add(OperationTypeEnum.subtraction);
+      }
+    }
+    return operations;
+  }
+
+  List<OperationTypeEnum> getOperator(String expression) {
+    final expression1 = expression.characters.where(
+      (x) => OperationTypeEnum.values.any((op) => op.symbol == x),
+    );
+
+    return expression1
+        .map((x) => OperationTypeEnum.values.firstWhere((op) => op.symbol == x))
+        .toList();
+  }
+
+  void calculate() {
+    String expression = displaynumber.replaceAll('.', '.');
+    List<double> numbers = parseNumber(expression);
+    List<OperationTypeEnum> operations = getOperator(expression);
+
+    resolvePriorityOperations(numbers, operations);
+    final result = ressolveAdditionAndSubtraction(numbers, operations);
+
+    setState(() {
+      displaynumber = result.toString().replaceAll('.', ',');
+    });
+  }
+
+  void resolvePriorityOperations(
+    List<double> numbers,
+    List<OperationTypeEnum> operations,
+  ) {
+    int index = 0;
+    while (index < operations.length) {
+      if (operations[index] == OperationTypeEnum.multiplication) {
+        numbers[index] = numbers[index] * numbers[index + 1];
+        numbers.removeAt(index + 1);
+        operations.removeAt(index);
+      } else if (operations[index] == OperationTypeEnum.division) {
+        numbers[index] = numbers[index] / numbers[index + 1];
+        numbers.removeAt(index + 1);
+        operations.removeAt(index);
+      } else {
+        index++;
+      }
+    }
+  }
+
+  double ressolveAdditionAndSubtraction(
+    List<double> numbers,
+    List<OperationTypeEnum> operations,
+  ) {
+    int index = 0;
+    while (index < operations.length) {
+      if (operations[index] == OperationTypeEnum.addition) {
+        numbers[index] = numbers[index] + numbers[index + 1];
+        numbers.removeAt(index + 1);
+        operations.removeAt(index);
+      } else if (operations[index] == OperationTypeEnum.subtraction) {
+        numbers[index] = numbers[index] - numbers[index + 1];
+        numbers.removeAt(index + 1);
+        operations.removeAt(index);
+      }
+    }
+    return numbers[0];
   }
 
   @override
@@ -56,6 +156,13 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
       appBar: AppBar(
         title: Text("Calculadora"),
         backgroundColor: Colors.lightBlue,
+        actions: [
+          IconButton( 
+            onPressed: Navigator.push(context, MaterialPageRoute(builder: (_)=>HistoricPage(historic: historic,),);
+            );
+          icon: icon(Icons.history)
+          );
+        ],
       ),
       body: Column(
         children: [
@@ -76,9 +183,13 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
             children: [
               Row(
                 children: [
-                  ButtomWidgets(text: "C", onPressed: () {
-                    clearCalculator();
-                  }, color: Colors.red),
+                  ButtomWidgets(
+                    text: "C",
+                    onPressed: () {
+                      clearCalculator();
+                    },
+                    color: Colors.red,
+                  ),
                   ButtomWidgets(
                     text: "\u232b",
                     onPressed: () {
@@ -98,15 +209,24 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
               ),
               Row(
                 children: [
-                  ButtomWidgets(text: "7", onPressed: () {
-                    appendNumber('7');
-                  }),
-                  ButtomWidgets(text: "8", onPressed: () {
-                    appendNumber('8');
-                  }),
-                  ButtomWidgets(text: "9", onPressed: () {
-                    appendNumber('9');
-                  }),
+                  ButtomWidgets(
+                    text: "7",
+                    onPressed: () {
+                      appendNumber('7');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "8",
+                    onPressed: () {
+                      appendNumber('8');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "9",
+                    onPressed: () {
+                      appendNumber('9');
+                    },
+                  ),
                   ButtomWidgets(
                     text: "x",
                     onPressed: () {
@@ -119,15 +239,24 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
               ),
               Row(
                 children: [
-                  ButtomWidgets(text: "4", onPressed: () {
-                    appendNumber('4');
-                  }),
-                  ButtomWidgets(text: "5", onPressed: () {
-                    appendNumber('5');
-                  }),
-                  ButtomWidgets(text: "6", onPressed: () {
-                    appendNumber('6');
-                  }),
+                  ButtomWidgets(
+                    text: "4",
+                    onPressed: () {
+                      appendNumber('4');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "5",
+                    onPressed: () {
+                      appendNumber('5');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "6",
+                    onPressed: () {
+                      appendNumber('6');
+                    },
+                  ),
                   ButtomWidgets(
                     text: "-",
                     onPressed: () {
@@ -140,15 +269,24 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
               ),
               Row(
                 children: [
-                  ButtomWidgets(text: "1", onPressed: () {
-                    appendNumber('1');
-                  }),
-                  ButtomWidgets(text: "2", onPressed: () {
-                    appendNumber('2');
-                  }),
-                  ButtomWidgets(text: "3", onPressed: () {
-                    appendNumber('3');
-                  }),
+                  ButtomWidgets(
+                    text: "1",
+                    onPressed: () {
+                      appendNumber('1');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "2",
+                    onPressed: () {
+                      appendNumber('2');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: "3",
+                    onPressed: () {
+                      appendNumber('3');
+                    },
+                  ),
                   ButtomWidgets(
                     text: "+",
                     onPressed: () {
@@ -161,15 +299,23 @@ class _CalculadoraPageState extends State<CalculadoraPage> {
               ),
               Row(
                 children: [
-                  ButtomWidgets(text: '0', onPressed: () {
-                    appendNumber('0');
-                  }),
-                  ButtomWidgets(text: ",", onPressed: () {
-                    appendNumber(',');
-                  }),
+                  ButtomWidgets(
+                    text: '0',
+                    onPressed: () {
+                      appendNumber('0');
+                    },
+                  ),
+                  ButtomWidgets(
+                    text: ",",
+                    onPressed: () {
+                      appendNumber(',');
+                    },
+                  ),
                   ButtomWidgets(
                     text: "=",
-                    onPressed: () {},
+                    onPressed: () {
+                      calculate();
+                    },
                     color: Colors.green,
                   ),
                 ],
